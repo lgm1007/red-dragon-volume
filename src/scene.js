@@ -7,25 +7,22 @@ export const STAGE_H = 800;
 // 불이 나오는 자리(드래곤 입 안)와 부채꼴 크기
 const AX = 500;
 const AY = 400;
-const R0 = 90; // 값 0 일 때 손잡이까지의 거리
+const R0 = 132; // 값 0 일 때 손잡이까지의 거리(주둥이 바로 앞)
 const R1 = 1010; // 값 100 일 때 손잡이까지의 거리
 const HALF = rad(18); // 부채꼴 반각
 
-const HEAD = { x: AX - 88, y: AY - 40 }; // 머리 중심
-const MOUTH = { x: 88, y: 40 }; // 머리 중심에서 본 입 안
+const HEAD_SCALE = 1.8; // 머리 그림을 키우는 배율
+const MOUTH = { x: 88, y: 40 }; // 머리 중심에서 본 입 안(키우기 전 좌표)
+const HEAD = { x: AX - MOUTH.x * HEAD_SCALE, y: AY - MOUTH.y * HEAD_SCALE }; // 머리 중심
 const JAW_HINGE = { x: 22, y: 30 };
 
 const C = {
   out: '#3d0a0f',
   red: '#d9342b',
   redLight: '#ee5b45',
-  redDark: '#a82026',
   redDeep: '#7d161b',
-  belly: '#f4cd92',
-  bellyLine: '#d9a468',
   horn: '#f3e6cc',
   amber: '#f2a03d',
-  wing: '#b3262c',
   mouth: '#3a070c',
 };
 
@@ -59,41 +56,6 @@ function paint(ctx, fill, lineWidth = 5) {
 function ellipse(ctx, x, y, rx, ry, rot = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
-}
-
-function quadPoint(p0, p1, p2, u) {
-  const a = (1 - u) * (1 - u);
-  const b = 2 * (1 - u) * u;
-  const c = u * u;
-  return { x: a * p0.x + b * p1.x + c * p2.x, y: a * p0.y + b * p1.y + c * p2.y };
-}
-
-function cubicPoint(p0, p1, p2, p3, u) {
-  const v = 1 - u;
-  const a = v * v * v;
-  const b = 3 * v * v * u;
-  const c = 3 * v * u * u;
-  const d = u * u * u;
-  return {
-    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
-    y: a * p0.y + b * p1.y + c * p2.y + d * p3.y,
-  };
-}
-
-// 굵기가 변하는 관(목, 꼬리)을 원을 이어 그린다. 테두리를 먼저 깔고 속을 채운다.
-function tube(ctx, pointAt, r0, r1, fill, steps = 44) {
-  for (const pass of [0, 1]) {
-    ctx.fillStyle = pass === 0 ? C.out : fill;
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i += 1) {
-      const u = i / steps;
-      const p = pointAt(u);
-      const r = lerp(r0, r1, u) + (pass === 0 ? 2.5 : 0);
-      ctx.moveTo(p.x + r, p.y);
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    }
-    ctx.fill();
-  }
 }
 
 /* ---------- 부채꼴 길과 불 ---------- */
@@ -239,197 +201,6 @@ function drawValue(ctx, value, scale) {
 }
 
 /* ---------- 드래곤 ---------- */
-
-function drawWing(ctx, spread, flap) {
-  const s = spread;
-  const S = { x: 205, y: 520 };
-  const a = rad(lerp(-118, -98, s) + flap * 3);
-  const arm = lerp(150, 205, s);
-  const W = { x: S.x + Math.cos(a) * arm, y: S.y + Math.sin(a) * arm };
-  const len = lerp(120, 170, s);
-  // 접었을 때는 아래로 모이고 펼치면 위와 왼쪽으로 벌어진다(도).
-  const angles = [lerp(150, 232, s), lerp(128, 195, s), lerp(108, 140, s)];
-  const tips = angles.map((deg, i) => {
-    const th = rad(deg + flap * (3 - i) * 1.5);
-    return { x: W.x + Math.cos(th) * len, y: W.y + Math.sin(th) * len };
-  });
-  const B = { x: 150, y: 585 };
-  const pull = (p, q) => ({
-    x: lerp((p.x + q.x) / 2, W.x, 0.32),
-    y: lerp((p.y + q.y) / 2, W.y, 0.32),
-  });
-
-  ctx.beginPath();
-  ctx.moveTo(S.x, S.y);
-  ctx.lineTo(W.x, W.y);
-  ctx.lineTo(tips[0].x, tips[0].y);
-  let c = pull(tips[0], tips[1]);
-  ctx.quadraticCurveTo(c.x, c.y, tips[1].x, tips[1].y);
-  c = pull(tips[1], tips[2]);
-  ctx.quadraticCurveTo(c.x, c.y, tips[2].x, tips[2].y);
-  c = pull(tips[2], B);
-  ctx.quadraticCurveTo(c.x, c.y, B.x, B.y);
-  ctx.closePath();
-  paint(ctx, C.wing);
-
-  ctx.strokeStyle = C.redDeep;
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  for (const tip of tips.slice(1)) {
-    ctx.beginPath();
-    ctx.moveTo(W.x, W.y);
-    ctx.lineTo(tip.x, tip.y);
-    ctx.stroke();
-  }
-  // 팔뼈
-  ctx.strokeStyle = C.out;
-  ctx.lineWidth = 22;
-  ctx.beginPath();
-  ctx.moveTo(S.x, S.y);
-  ctx.lineTo(W.x, W.y);
-  ctx.lineTo(tips[0].x, tips[0].y);
-  ctx.stroke();
-  ctx.strokeStyle = C.redDark;
-  ctx.lineWidth = 13;
-  ctx.stroke();
-  // 날개 갈고리
-  ctx.beginPath();
-  ctx.moveTo(W.x - 8, W.y - 4);
-  ctx.lineTo(W.x + 6, W.y - 30);
-  ctx.lineTo(W.x + 12, W.y - 2);
-  ctx.closePath();
-  paint(ctx, C.horn, 4);
-}
-
-function drawTail(ctx) {
-  const p0 = { x: 118, y: 688 };
-  const p1 = { x: 20, y: 700 };
-  const p2 = { x: 40, y: 778 };
-  const p3 = { x: 300, y: 768 };
-  // 꼬리 끝
-  ctx.beginPath();
-  ctx.moveTo(292, 768);
-  ctx.quadraticCurveTo(322, 738, 376, 766);
-  ctx.quadraticCurveTo(322, 796, 292, 768);
-  ctx.closePath();
-  paint(ctx, C.amber);
-  tube(ctx, (u) => cubicPoint(p0, p1, p2, p3, u), 40, 10, C.red, 140);
-}
-
-function drawBody(ctx, breathe) {
-  ctx.save();
-  ctx.translate(220, 720);
-  ctx.scale(1 + breathe * 0.6, 1 + breathe);
-  ctx.translate(-220, -720);
-
-  // 등 가시
-  for (const deg of [196, 218, 240]) {
-    const th = rad(deg);
-    const bx = 220 + Math.cos(th) * 146;
-    const by = 590 + Math.sin(th) * 124;
-    ctx.beginPath();
-    ctx.moveTo(bx + Math.sin(th) * 22, by - Math.cos(th) * 22);
-    ctx.lineTo(bx + Math.cos(th) * 40, by + Math.sin(th) * 40);
-    ctx.lineTo(bx - Math.sin(th) * 22, by + Math.cos(th) * 22);
-    ctx.closePath();
-    paint(ctx, C.amber);
-  }
-
-  ellipse(ctx, 220, 590, 150, 128);
-  paint(ctx, C.red);
-
-  // 배
-  ctx.save();
-  ellipse(ctx, 220, 590, 147, 125);
-  ctx.clip();
-  ellipse(ctx, 300, 618, 84, 100);
-  ctx.fillStyle = C.belly;
-  ctx.fill();
-  ctx.strokeStyle = C.bellyLine;
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  for (const y of [560, 598, 636, 674]) {
-    ctx.beginPath();
-    ctx.moveTo(228, y);
-    ctx.quadraticCurveTo(300, y + 18, 372, y);
-    ctx.stroke();
-  }
-  // 등 쪽 그늘
-  ellipse(ctx, 120, 560, 90, 150);
-  ctx.fillStyle = 'rgba(125, 22, 27, 0.35)';
-  ctx.fill();
-  ctx.restore();
-  ctx.restore();
-}
-
-function claws(ctx, x, y) {
-  for (let i = 0; i < 3; i += 1) {
-    const cx = x - i * 17;
-    ctx.beginPath();
-    ctx.moveTo(cx - 7, y - 6);
-    ctx.lineTo(cx + 9, y + 4);
-    ctx.lineTo(cx - 7, y + 8);
-    ctx.closePath();
-    paint(ctx, C.horn, 3);
-  }
-}
-
-function drawLegs(ctx) {
-  // 뒷다리
-  ellipse(ctx, 166, 664, 72, 58);
-  paint(ctx, C.redDark);
-  ellipse(ctx, 226, 728, 56, 18);
-  paint(ctx, C.redDark);
-  claws(ctx, 280, 728);
-}
-
-function drawForeleg(ctx) {
-  ellipse(ctx, 326, 654, 26, 70, rad(-17));
-  paint(ctx, C.red);
-  ellipse(ctx, 352, 728, 42, 17);
-  paint(ctx, C.red);
-  claws(ctx, 392, 728);
-}
-
-function drawNeck(ctx, headPos) {
-  const p0 = { x: 235, y: 545 };
-  const p1 = { x: 255, y: 410 };
-  const p2 = { x: headPos.x - 55, y: headPos.y + 25 };
-  const at = (u) => quadPoint(p0, p1, p2, u);
-
-  // 목 가시
-  for (const u of [0.2, 0.42, 0.64, 0.84]) {
-    const p = at(u);
-    const q = at(u + 0.02);
-    const dx = q.x - p.x;
-    const dy = q.y - p.y;
-    const l = Math.hypot(dx, dy) || 1;
-    const nx = dy / l; // 진행 방향의 왼쪽(등 쪽)
-    const ny = -dx / l;
-    const r = lerp(78, 50, u);
-    const bx = p.x + nx * (r - 6);
-    const by = p.y + ny * (r - 6);
-    ctx.beginPath();
-    ctx.moveTo(bx - (dx / l) * 20, by - (dy / l) * 20);
-    ctx.lineTo(bx + nx * 36, by + ny * 36);
-    ctx.lineTo(bx + (dx / l) * 20, by + (dy / l) * 20);
-    ctx.closePath();
-    paint(ctx, C.amber);
-  }
-
-  tube(ctx, at, 78, 50, C.red);
-  // 목 앞쪽의 밝은 줄
-  ctx.fillStyle = C.belly;
-  ctx.beginPath();
-  for (let i = 4; i <= 36; i += 1) {
-    const u = i / 44;
-    const p = at(u);
-    const r = lerp(78, 50, u) * 0.46;
-    ctx.moveTo(p.x + 30 + r, p.y + 22);
-    ctx.arc(p.x + 30, p.y + 22, r, 0, Math.PI * 2);
-  }
-  ctx.fill();
-}
 
 function hornPath(ctx) {
   ctx.beginPath();
@@ -604,8 +375,6 @@ export function drawScene(ctx, state) {
   const eyeOpen = smooth(1, 26, shown);
   const jaw = rad(3 + 25 * smooth(2, 45, shown)) * Math.min(1, shown / 2);
   const fierce = smooth(55, 100, shown);
-  const spread = smooth(40, 100, shown);
-  const breathe = Math.sin(breath) * lerp(0.018, 0.007, v);
 
   ctx.clearRect(0, 0, STAGE_W, STAGE_H);
 
@@ -631,32 +400,21 @@ export function drawScene(ctx, state) {
 
   drawTrack(ctx);
 
-  // 바닥 그림자
-  ellipse(ctx, 225, 762, 230, 26);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-  ctx.fill();
-
   // 머리 자세. 쉴 때는 고개를 떨군다.
   const headPos = {
-    x: HEAD.x - 6 * rest,
-    y: HEAD.y + 42 * rest + Math.sin(breath) * lerp(1.5, 4, rest) + Math.sin(t * 31) * 1.2 * fierce * (t === 0 ? 0 : 1),
+    x: HEAD.x - 8 * rest,
+    y: HEAD.y + 56 * rest + Math.sin(breath) * lerp(2, 6, rest) + Math.sin(t * 31) * 1.2 * fierce * (t === 0 ? 0 : 1),
   };
   const headRot = rad(13) * rest;
   const origin = {
-    x: headPos.x + MOUTH.x * Math.cos(headRot) - MOUTH.y * Math.sin(headRot),
-    y: headPos.y + MOUTH.x * Math.sin(headRot) + MOUTH.y * Math.cos(headRot),
+    x: headPos.x + (MOUTH.x * Math.cos(headRot) - MOUTH.y * Math.sin(headRot)) * HEAD_SCALE,
+    y: headPos.y + (MOUTH.x * Math.sin(headRot) + MOUTH.y * Math.cos(headRot)) * HEAD_SCALE,
   };
-
-  drawWing(ctx, spread, t === 0 ? 0 : Math.sin(t * 2.2) * spread);
-  drawTail(ctx);
-  drawBody(ctx, breathe);
-  drawLegs(ctx);
-  drawNeck(ctx, headPos);
-  drawForeleg(ctx);
 
   ctx.save();
   ctx.translate(headPos.x, headPos.y);
   ctx.rotate(headRot);
+  ctx.scale(HEAD_SCALE, HEAD_SCALE);
   drawHeadBack(ctx, jaw);
   ctx.restore();
 
@@ -665,6 +423,7 @@ export function drawScene(ctx, state) {
   ctx.save();
   ctx.translate(headPos.x, headPos.y);
   ctx.rotate(headRot);
+  ctx.scale(HEAD_SCALE, HEAD_SCALE);
   drawHeadFront(ctx, jaw, eyeOpen, fierce);
   ctx.restore();
 
@@ -672,17 +431,17 @@ export function drawScene(ctx, state) {
   if (v > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(AX + 30, AY, 0, AX + 30, AY, 150);
+    const g = ctx.createRadialGradient(AX + 50, AY, 0, AX + 50, AY, 240);
     g.addColorStop(0, `rgba(255, 170, 70, ${(0.3 * smooth(0, 60, shown)).toFixed(3)})`);
     g.addColorStop(1, 'rgba(255, 170, 70, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(AX + 30, AY, 150, 0, Math.PI * 2);
+    ctx.arc(AX + 50, AY, 240, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  drawSleep(ctx, headPos.x + 10, headPos.y - 100, 1 - smooth(1, 7, shown), t);
+  drawSleep(ctx, headPos.x + 30, headPos.y - 150, 1 - smooth(1, 7, shown), t);
   drawKnob(ctx, shown, scale, active, document.activeElement?.id === 'controller');
   drawValue(ctx, value, scale);
 }
