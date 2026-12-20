@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <title>빨간 드래곤 볼륨 컨트롤러</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <!-- 이 시연 페이지에만 필요한 스타일. 컴포넌트 스타일은 styles.css 에 있다. -->
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #0a0a0b;
+        overscroll-behavior: none;
+      }
+
+      .noscript {
+        position: fixed;
+        inset: auto 0 12px 0;
+        margin: 0;
+        font: 13px system-ui, sans-serif;
+        text-align: center;
+        color: #c8c8d4;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <div
+        class="controller"
+        id="controller"
+        role="slider"
+        tabindex="0"
+        aria-label="볼륨"
+        aria-orientation="horizontal"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="20"
+        aria-valuetext="볼륨 20"
+      >
+        <canvas id="stage" width="1600" height="800" aria-hidden="true"></canvas>
+      </div>
+    </main>
+    <noscript>
+      <p class="noscript">이 컨트롤러는 자바스크립트를 켜야 동작합니다.</p>
+    </noscript>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
