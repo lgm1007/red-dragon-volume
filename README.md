@@ -1,6 +1,8 @@
 # 레드 드래곤 볼륨 컨트롤러
 
-좌우로 움직여 음량을 조절하는 가로형 볼륨 컨트롤러입니다. 왼쪽에 빨간 드래곤의 머리가 있고, 드래곤이 뿜는 부채꼴 불이 볼륨 표시 역할을 합니다. 불 끝에 달린 불씨 손잡이를 오른쪽으로 끌면 불이 길어지고 넓어집니다.
+좌우로 움직여 음량을 조절하는 가로형 볼륨 컨트롤러입니다. 왼쪽에 레드 드래곤의 머리가 있고, 드래곤이 뿜는 부채꼴 불이 볼륨 표시 역할을 합니다. 불 끝에 달린 불씨 손잡이를 오른쪽으로 끌면 불이 길어지고 넓어집니다.
+
+**체험해 보기**: [https://lgm1007-playground.ourz.workers.dev/play/red-dragon-volume](https://lgm1007-playground.ourz.workers.dev/play/red-dragon-volume)
 
 <img src="./docs/demo.gif" width="640" alt="볼륨을 0에서 100으로 올렸다가 다시 0으로 내리는 시연. 드래곤이 쉬다가 눈을 뜨고 불을 뿜고, 불이 커졌다가 줄어들면 다시 눈을 감는다" />
 
@@ -59,7 +61,7 @@ python3 -m http.server 4341
 <iframe
   id="dragon"
   src="./red-dragon-volume/index.html?value=30"
-  title="빨간 드래곤 볼륨 컨트롤러"
+  title="레드 드래곤 볼륨 컨트롤러"
   style="width: 100%; aspect-ratio: 2 / 1; border: 0"
 ></iframe>
 ```
